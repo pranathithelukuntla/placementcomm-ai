@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>PlacementComm AI — Communication Assessment Simulator</title>
-<meta name="description" content="Practice simulator for the Cognizant campus placement communication assessment." />
+<meta name="description" content="Practice simulator for campus placement communication assessments." />
 <style>
   html, body { margin: 0; padding: 0; background: #0B0E14; }
   #boot { display: flex; height: 100vh; align-items: center; justify-content: center;
@@ -219,7 +219,97 @@ const READ_ALOUD_PASSAGES = [
   { id: "ra40", level: "Easy", topic: "Goal Setting", text: "Specific goals are far easier to act on than vague ones. Deciding to finish a defined task by a particular date creates far more momentum than simply intending to work harder in general." },
 ];
 
-const REPEAT_SENTENCES = [
+/* ============================== REPEAT SENTENCE BANK (procedural) ============================== */
+/* Fixed sentence frames combined with role / artifact / topic pools. The grammar of each frame is
+   fixed, so every generated sentence is well-formed; only interchangeable nouns vary. */
+
+const RS_ROLES = ["project manager", "team lead", "client", "recruiter", "senior developer", "HR manager",
+  "product owner", "business analyst", "account manager", "operations head", "test engineer",
+  "support executive", "design lead", "finance manager", "security analyst", "delivery head"];
+
+const RS_ARTIFACTS = ["status report", "project proposal", "design document", "test plan", "budget forecast",
+  "client presentation", "release notes", "training module", "audit report", "onboarding guide",
+  "security review", "migration plan", "user manual", "performance review", "service agreement",
+  "incident summary", "quality checklist", "deployment plan"];
+
+const RS_TOPICS = ["cloud migration", "cybersecurity training", "artificial intelligence adoption",
+  "customer feedback", "team collaboration", "process automation", "data privacy", "remote onboarding",
+  "quality assurance", "vendor negotiation", "digital transformation", "customer support",
+  "financial reporting", "healthcare compliance", "network security", "product design"];
+
+const RS_TIMES = ["the end of the week", "Monday morning", "the next review meeting", "the quarterly deadline",
+  "tomorrow afternoon", "the client demo", "the end of the month", "the sprint deadline"];
+
+/* Each frame declares its difficulty and which pools it consumes. */
+const RS_FRAMES = [
+  // --- Easy: short, everyday professional lines ---
+  { d: "Easy", f: (r, a, t, tm) => `Please share the ${a} before ${tm}.` },
+  { d: "Easy", f: (r, a, t, tm) => `The ${r} will join the call shortly.` },
+  { d: "Easy", f: (r, a, t, tm) => `I have attached the ${a} for your reference.` },
+  { d: "Easy", f: (r, a, t, tm) => `Could you please review the ${a} today?` },
+  { d: "Easy", f: (r, a, t, tm) => `The meeting about ${t} has been postponed.` },
+  { d: "Easy", f: (r, a, t, tm) => `Our ${r} approved the ${a} this morning.` },
+  { d: "Easy", f: (r, a, t, tm) => `Let me know if you need the ${a} earlier.` },
+  { d: "Easy", f: (r, a, t, tm) => `We will discuss ${t} in the next session.` },
+  { d: "Easy", f: (r, a, t, tm) => `Thank you for completing the ${a} on time.` },
+  { d: "Easy", f: (r, a, t, tm) => `The ${r} requested an update on ${t}.` },
+  { d: "Easy", f: (r, a, t, tm) => `Please confirm your availability for ${tm}.` },
+  { d: "Easy", f: (r, a, t, tm) => `I will send the ${a} by ${tm}.` },
+
+  // --- Medium: one clause plus qualifier ---
+  { d: "Medium", f: (r, a, t, tm) => `The ${r} asked us to revise the ${a} before ${tm}.` },
+  { d: "Medium", f: (r, a, t, tm) => `We need to finalise the ${a} before the ${t} review begins.` },
+  { d: "Medium", f: (r, a, t, tm) => `Our team completed the ${a} well ahead of ${tm}.` },
+  { d: "Medium", f: (r, a, t, tm) => `The ${r} raised several concerns about our ${t} approach.` },
+  { d: "Medium", f: (r, a, t, tm) => `Please ensure the ${a} is reviewed before it reaches the client.` },
+  { d: "Medium", f: (r, a, t, tm) => `The ${t} initiative has improved efficiency across all departments.` },
+  { d: "Medium", f: (r, a, t, tm) => `We should align on the ${a} before ${tm}.` },
+  { d: "Medium", f: (r, a, t, tm) => `The ${r} confirmed that the ${a} meets all requirements.` },
+  { d: "Medium", f: (r, a, t, tm) => `Our investment in ${t} has started showing measurable results.` },
+  { d: "Medium", f: (r, a, t, tm) => `The ${r} will present the ${a} at ${tm}.` },
+  { d: "Medium", f: (r, a, t, tm) => `Please update the ${a} to reflect the latest ${t} changes.` },
+  { d: "Medium", f: (r, a, t, tm) => `The ${t} policy will be communicated to every team next week.` },
+  { d: "Medium", f: (r, a, t, tm) => `We have scheduled a detailed walkthrough of the ${a}.` },
+  { d: "Medium", f: (r, a, t, tm) => `The ${r} suggested a few improvements to our ${t} process.` },
+
+  // --- Hard: subordinate clauses, longer memory load ---
+  { d: "Hard", f: (r, a, t, tm) => `Although the timeline was tight, the ${r} delivered the ${a} before ${tm}.` },
+  { d: "Hard", f: (r, a, t, tm) => `The ${r} explained that the ${a} would require additional review before approval.` },
+  { d: "Hard", f: (r, a, t, tm) => `Because the ${t} requirements changed, we had to rewrite most of the ${a}.` },
+  { d: "Hard", f: (r, a, t, tm) => `Despite several setbacks, the team finalised the ${a} without missing ${tm}.` },
+  { d: "Hard", f: (r, a, t, tm) => `Our research suggests that investing in ${t} improves retention more than expected.` },
+  { d: "Hard", f: (r, a, t, tm) => `The ${r} recommended that we revisit the ${a} once the ${t} audit concludes.` },
+  { d: "Hard", f: (r, a, t, tm) => `While the ${a} was being reviewed, the ${r} continued working on the ${t} rollout.` },
+  { d: "Hard", f: (r, a, t, tm) => `If the ${a} is approved this week, the ${t} project can begin by ${tm}.` },
+  { d: "Hard", f: (r, a, t, tm) => `The ${r} emphasised that ${t} must remain a priority throughout the next quarter.` },
+  { d: "Hard", f: (r, a, t, tm) => `Even though the ${a} was detailed, the client requested further clarification on ${t}.` },
+  { d: "Hard", f: (r, a, t, tm) => `Our ${r} noted that improvements in ${t} had reduced escalations considerably.` },
+  { d: "Hard", f: (r, a, t, tm) => `Once the ${a} has been signed off, we will proceed with the ${t} implementation.` },
+  { d: "Hard", f: (r, a, t, tm) => `The ${r} pointed out that delays in the ${a} could affect the entire ${t} schedule.` },
+  { d: "Hard", f: (r, a, t, tm) => `Since the ${t} guidelines were updated, every ${a} requires a second approval.` },
+];
+
+function genRepeatSentences() {
+  const items = [];
+  const seen = new Set();
+  RS_FRAMES.forEach((frame, fi) => {
+    // Walk the pools with offset strides so combinations stay varied rather than aligned.
+    for (let i = 0; i < 60; i++) {
+      const r = pick(RS_ROLES, fi * 3 + i);
+      const a = pick(RS_ARTIFACTS, fi * 5 + i * 2);
+      const t = pick(RS_TOPICS, fi * 7 + i * 3);
+      const tm = pick(RS_TIMES, fi + i * 5);
+      const text = frame.f(r, a, t, tm);
+      if (seen.has(text)) continue;
+      seen.add(text);
+      items.push({ id: `rs-g-${fi}-${i}`, difficulty: frame.d, text });
+    }
+  });
+  return items;
+}
+
+/* Hand-written seed sentences kept alongside the generated set. */
+const RS_SEED = [
   { id: "rs1", difficulty: "Easy", text: "Please send me the report by tomorrow morning." },
   { id: "rs2", difficulty: "Easy", text: "I would like to schedule a meeting for next week." },
   { id: "rs3", difficulty: "Easy", text: "Our team completed the project ahead of schedule." },
@@ -272,6 +362,8 @@ const REPEAT_SENTENCES = [
   { id: "rs50", difficulty: "Medium", text: "Please double check the figures before you forward them to the client." },
 ];
 
+const REPEAT_SENTENCES = [...RS_SEED, ...genRepeatSentences()];
+
 const GRAMMAR_CATEGORIES = [
   { id: "articles", label: "Articles", icon: PenLine },
   { id: "tenses", label: "Tenses", icon: Clock },
@@ -281,6 +373,14 @@ const GRAMMAR_CATEGORIES = [
   { id: "correction", label: "Sentence Correction", icon: RefreshCw },
   { id: "errorDetection", label: "Error Detection", icon: AlertTriangle },
   { id: "rearrangement", label: "Rearrangement", icon: ListOrdered },
+  { id: "activePassive", label: "Active / Passive", icon: RefreshCw },
+  { id: "directIndirect", label: "Direct / Indirect", icon: MessageSquare },
+  { id: "modals", label: "Modals", icon: Target },
+  { id: "conditionals", label: "Conditionals", icon: Zap },
+  { id: "conjunctions", label: "Conjunctions", icon: ListOrdered },
+  { id: "phrasalVerbs", label: "Phrasal Verbs", icon: PenLine },
+  { id: "idioms", label: "Idioms", icon: Sparkles },
+  { id: "businessEnglish", label: "Business English", icon: GraduationCap },
 ];
 
 /* ============================== GRAMMAR QUESTION BANK (procedural) ============================== */
@@ -289,7 +389,7 @@ const GRAMMAR_CATEGORIES = [
    every template is fixed, so correctness holds for every generated item. */
 
 const NAMES = ["Rahul", "Priya", "Ananya", "Karan", "Divya", "Arjun", "Meera", "Vikram", "Sara", "Rohan", "Neha", "Aditya", "Kavya", "Farhan"];
-const OBJS = ["report", "project", "presentation", "proposal", "dataset", "application", "module", "budget", "schedule", "design", "prototype", "survey", "invoice", "contract", "dashboard", "training session", "marketing plan", "code review", "test cases", "client account", "onboarding process", "product demo", "status update", "research paper"];
+const OBJS = ["report", "project", "presentation", "proposal", "dataset", "application", "module", "budget", "schedule", "design", "prototype", "survey", "invoice", "contract", "dashboard", "training session", "marketing plan", "code review", "test cases", "client account", "onboarding process", "product demo", "status update", "research paper", "migration plan", "security review", "release note", "user manual", "audit report", "service request", "quality checklist", "vendor agreement", "deployment plan", "feedback form", "risk assessment", "sprint backlog", "compliance report", "support ticket", "billing statement", "performance review", "incident report", "handover note", "scope document", "training plan", "client brief", "sprint review", "data model", "access request", "release checklist", "budget forecast", "vendor invoice", "project charter", "test summary", "design review", "escalation report", "resource plan", "closure report"];
 const TEAMS = ["engineering team", "sales team", "HR department", "finance team", "support team", "design team", "marketing team", "QA team", "operations team", "product team"];
 
 function pick(arr, i) { return arr[((i % arr.length) + arr.length) % arr.length]; }
@@ -688,6 +788,255 @@ function genRearrangement() {
   return dedupeByPrompt(items);
 }
 
+/* ---- Active / Passive Voice ---- */
+const AP_VERBS = [
+  { act: "reviewed", pass: "was reviewed", be: "was" },
+  { act: "approved", pass: "was approved", be: "was" },
+  { act: "prepared", pass: "was prepared", be: "was" },
+  { act: "submitted", pass: "was submitted", be: "was" },
+  { act: "rejected", pass: "was rejected", be: "was" },
+  { act: "completed", pass: "was completed", be: "was" },
+  { act: "delivered", pass: "was delivered", be: "was" },
+  { act: "cancelled", pass: "was cancelled", be: "was" },
+  { act: "updated", pass: "was updated", be: "was" },
+  { act: "verified", pass: "was verified", be: "was" },
+  { act: "signed", pass: "was signed", be: "was" },
+  { act: "audited", pass: "was audited", be: "was" },
+];
+const AP_ROLES = ["manager", "client", "team lead", "auditor", "supervisor", "director", "analyst", "consultant"];
+function genActivePassive() {
+  const items = [];
+  AP_VERBS.forEach((v, vi) => OBJS.forEach((o, oi) => {
+    const role = pick(AP_ROLES, vi + oi);
+    const correct = `The ${o} ${v.pass} by the ${role}.`;
+    items.push({
+      id: `ap-a-${vi}-${oi}`, category: "activePassive",
+      prompt: `Change to passive voice: "The ${role} ${v.act} the ${o}."`,
+      correct,
+      distractors: [
+        `The ${o} ${v.act} by the ${role}.`,
+        `The ${o} is ${v.pass.replace(v.be + " ", "")} by the ${role}.`,
+        `The ${role} ${v.pass} by the ${o}.`,
+      ],
+      explain: `Passive voice moves the object to the subject position: "${correct}"`,
+    });
+    if (oi % 2 === 0) {
+      const correctA = `The ${role} ${v.act} the ${o}.`;
+      items.push({
+        id: `ap-p-${vi}-${oi}`, category: "activePassive",
+        prompt: `Change to active voice: "The ${o} ${v.pass} by the ${role}."`,
+        correct: correctA,
+        distractors: [
+          `The ${o} ${v.act} the ${role}.`,
+          `The ${role} ${v.pass} the ${o}.`,
+          `The ${role} has ${v.act} by the ${o}.`,
+        ],
+        explain: `Active voice puts the doer first: "${correctA}"`,
+      });
+    }
+  }));
+  return dedupeByPrompt(items);
+}
+
+/* ---- Direct / Indirect Speech ---- */
+const DI_PAIRS = [
+  { d: "I am reviewing the {o}", i: "he was reviewing the {o}", verb: "said" },
+  { d: "I will finish the {o} today", i: "he would finish the {o} that day", verb: "said" },
+  { d: "I have completed the {o}", i: "he had completed the {o}", verb: "said" },
+  { d: "I can handle the {o}", i: "he could handle the {o}", verb: "said" },
+  { d: "I am busy with the {o}", i: "he was busy with the {o}", verb: "said" },
+  { d: "I may join the {o} later", i: "he might join the {o} later", verb: "said" },
+  { d: "I must submit the {o} now", i: "he had to submit the {o} then", verb: "said" },
+  { d: "I do not understand the {o}", i: "he did not understand the {o}", verb: "said" },
+  { d: "I finished the {o} yesterday", i: "he had finished the {o} the previous day", verb: "said" },
+  { d: "I am going to revise the {o}", i: "he was going to revise the {o}", verb: "said" },
+];
+function genDirectIndirect() {
+  const items = [];
+  DI_PAIRS.forEach((p, pi) => OBJS.forEach((o, oi) => {
+    const n = pick(NAMES, pi + oi);
+    const direct = p.d.replace("{o}", o);
+    const indirect = p.i.replace("{o}", o).replace(/^he /, `${n} `);
+    const correct = `${n} ${p.verb} that ${indirect.replace(new RegExp("^" + n + " "), "")}.`;
+    items.push({
+      id: `di-${pi}-${oi}`, category: "directIndirect",
+      prompt: `Convert to indirect speech: ${n} said, "${direct}."`,
+      correct,
+      distractors: [
+        `${n} ${p.verb} that ${p.d.replace("{o}", o).replace(/^I /, "he ")}.`,
+        `${n} ${p.verb} that I ${p.i.replace("{o}", o).replace(/^he /, "")}.`,
+        `${n} ${p.verb} "${direct}".`,
+      ],
+      explain: "In indirect speech the pronoun shifts to third person and the tense moves one step back.",
+    });
+  }));
+  return dedupeByPrompt(items);
+}
+
+/* ---- Modals ---- */
+const MODAL_CASES = [
+  { ctx: "submit the {o} by Friday; it is a legal requirement", correct: "must", d: ["might", "could", "may"], why: "'Must' expresses strong obligation or necessity." },
+  { ctx: "share the {o} with outsiders; it is strictly confidential", correct: "must not", d: ["need not", "should not have", "could not"], why: "'Must not' expresses prohibition." },
+  { ctx: "review the {o} once more, but it is entirely your choice", correct: "may", d: ["must", "should have", "cannot"], why: "'May' expresses permission or option." },
+  { ctx: "double-check the {o}; it would be wise before sending it", correct: "should", d: ["must not", "cannot", "would have"], why: "'Should' expresses advice or recommendation." },
+  { ctx: "finish the {o} in an hour because she is highly experienced", correct: "can", d: ["must not", "should have", "may not"], why: "'Can' expresses ability." },
+  { ctx: "bring the {o} tomorrow; we already have a copy", correct: "need not", d: ["must", "should", "cannot"], why: "'Need not' expresses absence of necessity." },
+  { ctx: "have reviewed the {o} earlier, but he forgot completely", correct: "should", d: ["must", "can", "will"], why: "'Should have' expresses regret about an unfulfilled past action." },
+  { ctx: "be in the meeting room now, since her calendar shows it", correct: "must", d: ["need not", "may not", "should not"], why: "'Must' also expresses a confident logical deduction." },
+];
+function genModals() {
+  const items = [];
+  MODAL_CASES.forEach((m, mi) => OBJS.forEach((o, oi) => {
+    const n = pick(NAMES, mi + oi);
+    items.push({
+      id: `mod-${mi}-${oi}`, category: "modals",
+      prompt: `${n} ___ ${m.ctx.replace("{o}", o)}.`,
+      correct: m.correct, distractors: m.d, explain: m.why,
+    });
+  }));
+  return dedupeByPrompt(items);
+}
+
+/* ---- Conditional Sentences ---- */
+const COND_CASES = [
+  { q: "If the client ___ the {o} today, we will start development tomorrow.", correct: "approves", d: ["approved", "had approved", "would approve"], why: "Type 1 conditional: present simple in the if-clause, 'will' in the main clause." },
+  { q: "If we ___ more time, we would redesign the {o} completely.", correct: "had", d: ["have", "had had", "would have"], why: "Type 2 conditional: past simple in the if-clause, 'would' in the main clause." },
+  { q: "If the team had tested the {o} properly, the bug ___ reached production.", correct: "would not have", d: ["will not have", "would not", "had not"], why: "Type 3 conditional: past perfect in the if-clause, 'would have' in the main clause." },
+  { q: "If you heat water to 100 degrees, it ___.", correct: "boils", d: ["will boil", "would boil", "boiled"], why: "Type 0 conditional: present simple in both clauses for general facts." },
+  { q: "If the {o} ___ delayed again, the client may cancel the contract.", correct: "is", d: ["was", "were", "had been"], why: "Type 1 conditional uses the present simple in the if-clause." },
+  { q: "If I ___ you, I would raise this issue with the manager.", correct: "were", d: ["am", "was being", "had been"], why: "Type 2 conditional uses 'were' for all subjects in formal usage." },
+  { q: "Unless the {o} is approved today, we ___ miss the deadline.", correct: "will", d: ["would", "would have", "had"], why: "'Unless' works like 'if not' and takes a Type 1 structure." },
+  { q: "If the vendor had responded sooner, we ___ the {o} on schedule.", correct: "would have delivered", d: ["will deliver", "would deliver", "had delivered"], why: "Type 3 conditional refers to an unreal past outcome." },
+];
+function genConditionals() {
+  const items = [];
+  COND_CASES.forEach((c, ci) => OBJS.forEach((o, oi) => {
+    items.push({
+      id: `cond-${ci}-${oi}`, category: "conditionals",
+      prompt: c.q.replace("{o}", o), correct: c.correct, distractors: c.d, explain: c.why,
+    });
+  }));
+  return dedupeByPrompt(items);
+}
+
+/* ---- Conjunctions ---- */
+const CONJ_CASES = [
+  { q: "___ the deadline was tight, the team delivered the {o} on time.", correct: "Although", d: ["Because", "Therefore", "Unless"], why: "'Although' introduces a contrast between two clauses." },
+  { q: "The {o} was delayed ___ the client changed the requirements twice.", correct: "because", d: ["although", "however", "unless"], why: "'Because' introduces the reason." },
+  { q: "We can finish the {o} today ___ everyone stays an extra hour.", correct: "provided that", d: ["although", "in spite of", "whereas"], why: "'Provided that' introduces a condition." },
+  { q: "The design was approved; ___, the budget still needs sign-off for the {o}.", correct: "however", d: ["because", "so that", "unless"], why: "'However' signals contrast between two independent statements." },
+  { q: "We documented every step ___ the next team could maintain the {o} easily.", correct: "so that", d: ["although", "unless", "whereas"], why: "'So that' introduces purpose." },
+  { q: "___ finishing the {o}, the analyst started work on the next assignment.", correct: "After", d: ["Although", "Unless", "Despite"], why: "'After' introduces a sequence in time and takes a gerund here." },
+  { q: "The client wanted speed ___ our team prioritised accuracy on the {o}.", correct: "whereas", d: ["because", "so that", "therefore"], why: "'Whereas' draws a direct contrast between two facts." },
+  { q: "___ the heavy workload, the team completed the {o} without errors.", correct: "Despite", d: ["Although", "Because", "However"], why: "'Despite' is followed by a noun phrase, not a clause." },
+  { q: "Neither the manager ___ the client was available to review the {o}.", correct: "nor", d: ["or", "and", "but"], why: "'Neither' is always paired with 'nor'." },
+  { q: "The {o} is not only accurate ___ also well presented.", correct: "but", d: ["and", "or", "nor"], why: "'Not only' pairs with 'but also'." },
+];
+function genConjunctions() {
+  const items = [];
+  CONJ_CASES.forEach((c, ci) => OBJS.forEach((o, oi) => {
+    items.push({
+      id: `conj-${ci}-${oi}`, category: "conjunctions",
+      prompt: c.q.replace("{o}", o), correct: c.correct, distractors: c.d, explain: c.why,
+    });
+  }));
+  return dedupeByPrompt(items);
+}
+
+/* ---- Phrasal Verbs ---- */
+const PHRASAL_CASES = [
+  { q: "We had to ___ the {o} until the client confirmed the budget.", correct: "put off", d: ["put out", "put up", "put down"], why: "'Put off' means to postpone." },
+  { q: "Can you ___ these figures in the {o} once more before we send it?", correct: "go over", d: ["go off", "go up", "go by"], why: "'Go over' means to review carefully." },
+  { q: "The team will ___ the new {o} process starting next month.", correct: "carry out", d: ["carry on with it", "carry off", "carry away"], why: "'Carry out' means to perform or execute." },
+  { q: "Please ___ the details of the {o} in the shared folder.", correct: "look up", d: ["look after", "look into it", "look out"], why: "'Look up' means to search for information." },
+  { q: "The manager asked us to ___ a plan for the {o} by Friday.", correct: "come up with", d: ["come across", "come into", "come round"], why: "'Come up with' means to produce an idea or plan." },
+  { q: "She had to ___ the client meeting because of the {o} emergency.", correct: "call off", d: ["call up", "call on", "call in"], why: "'Call off' means to cancel." },
+  { q: "New employees usually ___ the {o} workflow within two weeks.", correct: "pick up", d: ["pick out", "pick on", "pick at"], why: "'Pick up' means to learn something informally." },
+  { q: "We are ___ time on the {o}, so please prioritise it today.", correct: "running out of", d: ["running into", "running over", "running up"], why: "'Run out of' means to have no more of something." },
+  { q: "The auditor will ___ the discrepancy in the {o} next week.", correct: "look into", d: ["look up", "look over it", "look for"], why: "'Look into' means to investigate." },
+  { q: "Let's ___ the main points of the {o} before we close the call.", correct: "sum up", d: ["sum on", "sum out", "sum over"], why: "'Sum up' means to summarise." },
+];
+function genPhrasalVerbs() {
+  const items = [];
+  PHRASAL_CASES.forEach((c, ci) => OBJS.forEach((o, oi) => {
+    items.push({
+      id: `phr-${ci}-${oi}`, category: "phrasalVerbs",
+      prompt: c.q.replace("{o}", o), correct: c.correct, distractors: c.d, explain: c.why,
+    });
+  }));
+  return dedupeByPrompt(items);
+}
+
+/* ---- Idioms (business usage) ---- */
+const IDIOMS = [
+  { idiom: "get the ball rolling", meaning: "to start something", d: ["to end a discussion", "to waste time", "to change direction"] },
+  { idiom: "on the same page", meaning: "in agreement about something", d: ["reading the same report", "working late", "in disagreement"] },
+  { idiom: "think outside the box", meaning: "to think creatively", d: ["to follow strict rules", "to work in silence", "to avoid responsibility"] },
+  { idiom: "back to the drawing board", meaning: "to start again after a failure", d: ["to finish successfully", "to delegate a task", "to take a holiday"] },
+  { idiom: "in the loop", meaning: "kept informed about something", d: ["confused about a topic", "excluded from a team", "working overtime"] },
+  { idiom: "raise the bar", meaning: "to set a higher standard", d: ["to lower expectations", "to cancel a target", "to delay a launch"] },
+  { idiom: "cut corners", meaning: "to do something poorly to save time or money", d: ["to work extra carefully", "to reduce a team", "to change offices"] },
+  { idiom: "touch base", meaning: "to make brief contact with someone", d: ["to end a partnership", "to write a long report", "to visit a client site"] },
+  { idiom: "up in the air", meaning: "still undecided or uncertain", d: ["fully confirmed", "already completed", "formally rejected"] },
+  { idiom: "learning curve", meaning: "the rate at which someone learns something new", d: ["a training budget", "a performance review", "a project deadline"] },
+  { idiom: "bite the bullet", meaning: "to accept something difficult and get on with it", d: ["to avoid a decision", "to celebrate a win", "to blame a colleague"] },
+  { idiom: "ballpark figure", meaning: "a rough estimate", d: ["an exact total", "a final invoice", "a signed contract"] },
+  { idiom: "call it a day", meaning: "to stop working for the time being", d: ["to begin a project", "to extend a deadline", "to hire someone"] },
+  { idiom: "on the back burner", meaning: "postponed to deal with later", d: ["treated as urgent", "completely cancelled", "already delivered"] },
+  { idiom: "hit the ground running", meaning: "to start something quickly and effectively", d: ["to begin very slowly", "to postpone a start", "to resign suddenly"] },
+  { idiom: "go the extra mile", meaning: "to make more effort than expected", d: ["to do the minimum", "to travel for work", "to leave early"] },
+  { idiom: "play it by ear", meaning: "to decide as the situation develops", d: ["to plan everything precisely", "to follow written rules", "to ignore feedback"] },
+  { idiom: "a win-win situation", meaning: "an outcome that benefits everyone involved", d: ["a total failure", "a costly delay", "a one-sided deal"] },
+];
+function genIdioms() {
+  const items = [];
+  IDIOMS.forEach((it, i) => {
+    items.push({
+      id: `idm-m-${i}`, category: "idioms",
+      prompt: `In a workplace context, "${it.idiom}" means:`,
+      correct: it.meaning, distractors: it.d,
+      explain: `"${it.idiom}" means ${it.meaning}.`,
+    });
+    OBJS.forEach((o, oi) => {
+      if (oi % 3 !== 0) return;
+      items.push({
+        id: `idm-u-${i}-${oi}`, category: "idioms",
+        prompt: `Choose the idiom that fits: "Let's ___ on the ${o} before the deadline slips." (meaning: ${it.meaning})`,
+        correct: it.idiom, distractors: IDIOMS.filter((x) => x.idiom !== it.idiom).slice(oi % 6, (oi % 6) + 3).map((x) => x.idiom),
+        explain: `"${it.idiom}" means ${it.meaning}.`,
+      });
+    });
+  });
+  return dedupeByPrompt(items.filter((i) => i.distractors.length === 3));
+}
+
+/* ---- Business & Email English ---- */
+const BIZ_CASES = [
+  { q: "Formal opening for an email to an unknown recipient about the {o}:", correct: "Dear Sir or Madam,", d: ["Hey there,", "Hi buddy,", "Yo team,"], why: "'Dear Sir or Madam' is the standard formal opening when the recipient is unknown." },
+  { q: "Most professional way to request the {o}:", correct: "Could you please share the update at your earliest convenience?", d: ["Send it fast.", "I need it now, hurry up.", "Give me that thing quickly."], why: "Polite modal requests are standard in professional writing." },
+  { q: "Best formal closing line for an email about the {o}:", correct: "Thank you for your time and consideration.", d: ["Later!", "Bye bye.", "Catch you soon."], why: "Formal emails close with a courteous, complete sentence." },
+  { q: "Most appropriate way to decline a request about the {o}:", correct: "Unfortunately, we are unable to accommodate this request at present.", d: ["No way.", "Not happening.", "That's your problem."], why: "Professional refusals are indirect and courteous." },
+  { q: "Correct way to apologise for a delay in the {o}:", correct: "We sincerely apologise for the delay and appreciate your patience.", d: ["Sorry, our bad.", "It got late somehow.", "Not our fault really."], why: "Formal apologies acknowledge the issue and thank the recipient." },
+  { q: "Most professional subject line for an email about the {o}:", correct: `Update on ${"{o}"} — Action Required by Friday`, d: ["hey", "important!!!!", "read this now"], why: "Subject lines should be specific and state the required action." },
+  { q: "Best way to follow up when there has been no reply about the {o}:", correct: "I wanted to follow up on my previous email regarding this matter.", d: ["Why are you ignoring me?", "You never reply.", "Reply fast please."], why: "Follow-ups stay neutral and reference the earlier message." },
+  { q: "Correct formal phrase to attach a document with the {o}:", correct: "Please find the document attached for your reference.", d: ["Here is the thing.", "See attached stuff.", "I put the file here."], why: "'Please find attached' is the standard professional phrase." },
+  { q: "Most appropriate way to ask for clarification on the {o}:", correct: "Could you please clarify the expected scope of this task?", d: ["I don't get it.", "This makes no sense.", "Explain again properly."], why: "Requests for clarification stay polite and specific." },
+  { q: "Best way to confirm a meeting about the {o}:", correct: "I am writing to confirm our meeting scheduled for Monday at 10 AM.", d: ["Meeting on Monday ok?", "So Monday then.", "Confirm fast."], why: "Confirmations restate the specific date and time." },
+  { q: "Most professional way to escalate an issue with the {o}:", correct: "I would like to bring this matter to your attention for further review.", d: ["This is a disaster.", "Someone messed up badly.", "Fix this immediately."], why: "Escalations stay factual and avoid assigning blame." },
+  { q: "Correct polite reminder about the pending {o}:", correct: "This is a gentle reminder regarding the pending submission.", d: ["You forgot again.", "Still waiting!!", "Where is it?"], why: "Reminders should be softened with phrases like 'gentle reminder'." },
+];
+function genBusinessEnglish() {
+  const items = [];
+  BIZ_CASES.forEach((c, ci) => OBJS.forEach((o, oi) => {
+    items.push({
+      id: `biz-${ci}-${oi}`, category: "businessEnglish",
+      prompt: c.q.replace("{o}", o),
+      correct: c.correct.replace("{o}", o), distractors: c.d, explain: c.why,
+    });
+  }));
+  return dedupeByPrompt(items);
+}
+
 const GRAMMAR_BANK = {
   articles: genArticles(),
   tenses: genTenses(),
@@ -697,6 +1046,14 @@ const GRAMMAR_BANK = {
   correction: genCorrection(),
   errorDetection: genErrorDetection(),
   rearrangement: genRearrangement(),
+  activePassive: genActivePassive(),
+  directIndirect: genDirectIndirect(),
+  modals: genModals(),
+  conditionals: genConditionals(),
+  conjunctions: genConjunctions(),
+  phrasalVerbs: genPhrasalVerbs(),
+  idioms: genIdioms(),
+  businessEnglish: genBusinessEnglish(),
 };
 const GRAMMAR_BANK_BY_ID = {};
 Object.values(GRAMMAR_BANK).forEach((arr) => arr.forEach((it) => { GRAMMAR_BANK_BY_ID[it.id] = it; }));
@@ -1038,6 +1395,49 @@ function nextStreak(prev) {
 
 function normalize(str) {
   return str.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(Boolean);
+}
+
+/* Word-level alignment between the reference text and what was actually said.
+   Uses a standard LCS alignment so word order is respected — this is what lets us
+   show which specific words were skipped, added, or repeated. */
+function diffWords(reference, spoken) {
+  const ref = normalize(reference);
+  const spk = normalize(spoken);
+  const n = ref.length, m = spk.length;
+  // LCS table
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = ref[i] === spk[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (ref[i] === spk[j]) { out.push({ word: ref[i], status: "match" }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ word: ref[i], status: "missing" }); i++; }
+    else { out.push({ word: spk[j], status: "extra" }); j++; }
+  }
+  while (i < n) { out.push({ word: ref[i], status: "missing" }); i++; }
+  while (j < m) { out.push({ word: spk[j], status: "extra" }); j++; }
+
+  const matched = out.filter((w) => w.status === "match").length;
+  const missing = out.filter((w) => w.status === "missing").map((w) => w.word);
+  const extra = out.filter((w) => w.status === "extra").map((w) => w.word);
+
+  // A word counts as repeated when it was said more times than the reference expects.
+  const refCount = {}; ref.forEach((w) => { refCount[w] = (refCount[w] || 0) + 1; });
+  const spkCount = {}; spk.forEach((w) => { spkCount[w] = (spkCount[w] || 0) + 1; });
+  const repeated = Object.keys(spkCount).filter((w) => spkCount[w] > (refCount[w] || 0) && spkCount[w] > 1);
+
+  return {
+    tokens: out,
+    matched,
+    missing,
+    extra,
+    repeated,
+    accuracy: n ? Math.round((matched / n) * 100) : 0,
+  };
 }
 
 function scoreTranscript(reference, spoken) {
@@ -1396,6 +1796,45 @@ function TrendChart({ points = [], height = 140 }) {
         <circle key={i} cx={x(i)} cy={y(v)} r="3" fill="var(--accent-gold)" />
       ))}
     </svg>
+  );
+}
+
+/* Shows the reference text word by word, colour-coded against what was actually said. */
+function TranscriptDiff({ reference, spoken }) {
+  const diff = useMemo(() => diffWords(reference, spoken), [reference, spoken]);
+  if (!spoken) return null;
+  return (
+    <div>
+      <div className="flex items-center justify-between flex-wrap gap-2" style={{ marginBottom: 8 }}>
+        <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Word-by-word comparison</div>
+        <div className="flex gap-3" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+          <span><span className="pc-dot-legend" data-kind="match" /> said</span>
+          <span><span className="pc-dot-legend" data-kind="missing" /> skipped</span>
+          <span><span className="pc-dot-legend" data-kind="extra" /> added</span>
+        </div>
+      </div>
+      <div className="pc-diff-box">
+        {diff.tokens.map((t, i) => (
+          <span key={i} className="pc-diff-word" data-status={t.status}>{t.word}</span>
+        ))}
+      </div>
+      {(diff.missing.length > 0 || diff.repeated.length > 0) && (
+        <div className="flex flex-col gap-1.5" style={{ marginTop: 10 }}>
+          {diff.missing.length > 0 && (
+            <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
+              Skipped {diff.missing.length} word{diff.missing.length === 1 ? "" : "s"}:{" "}
+              <strong style={{ color: "var(--accent-coral)" }}>{diff.missing.slice(0, 12).join(", ")}</strong>
+              {diff.missing.length > 12 ? "…" : ""}
+            </div>
+          )}
+          {diff.repeated.length > 0 && (
+            <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
+              Repeated: <strong style={{ color: "var(--accent-gold)" }}>{diff.repeated.slice(0, 8).join(", ")}</strong>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1819,10 +2258,13 @@ function ReadAloud({ onComplete }) {
             <SpeechErrorBanner error={speech.error} />
 
             {finalText ? (
-              <div>
-                <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>What we heard</div>
-                <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6, fontStyle: "italic" }}>"{finalText}"</p>
-              </div>
+              <>
+                <div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>What we heard</div>
+                  <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6, fontStyle: "italic" }}>"{finalText}"</p>
+                </div>
+                <TranscriptDiff reference={passage.text} spoken={scored} />
+              </>
             ) : (
               <ManualEntryFallback value={manualText} onChange={setManualText} label="No speech was captured — type what you read to score it" />
             )}
@@ -1986,10 +2428,13 @@ function RepeatSentence({ onComplete }) {
             <SpeechErrorBanner error={speech.error} />
 
             {finalText ? (
-              <div>
-                <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>What we heard</div>
-                <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6, fontStyle: "italic" }}>"{finalText}"</p>
-              </div>
+              <>
+                <div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6 }}>What we heard</div>
+                  <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6, fontStyle: "italic" }}>"{finalText}"</p>
+                </div>
+                {revealExpected && <TranscriptDiff reference={sentence.text} spoken={scored} />}
+              </>
             ) : (
               <ManualEntryFallback value={manualText} onChange={setManualText} label="No speech was captured — type what you said to score it" />
             )}
@@ -2274,16 +2719,46 @@ function ComingSoon({ item }) {
 
 /* ============================== LISTENING PRACTICE ============================== */
 
+const ACCENTS = [
+  { id: "en-IN", label: "Indian" },
+  { id: "en-US", label: "American" },
+  { id: "en-GB", label: "British" },
+  { id: "en-AU", label: "Australian" },
+];
+
+/* Picks the closest installed system voice for a requested accent.
+   Available voices differ by OS/browser, so we degrade gracefully. */
+function voiceForAccent(accentId) {
+  if (!window.speechSynthesis) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  return voices.find((v) => v.lang === accentId)
+    || voices.find((v) => v.lang && v.lang.replace("_", "-") === accentId)
+    || voices.find((v) => v.lang && v.lang.startsWith(accentId.slice(0, 2)))
+    || null;
+}
+
 function ListeningPractice({ onComplete }) {
-  const [item, setItem] = useState(LISTENING_ITEMS[0]);
+  const [item, setItem] = useState(LISTENING_ALL[0]);
   const [input, setInput] = useState("");
   const [played, setPlayed] = useState(0);
   const [phase, setPhase] = useState("ready"); // ready | done
   const [result, setResult] = useState(null);
+  const [accent, setAccent] = useState("en-IN");
+  const [voicesReady, setVoicesReady] = useState(false);
   const synthSupported = typeof window !== "undefined" && !!window.speechSynthesis;
 
+  // Voice list loads asynchronously in most browsers.
+  useEffect(() => {
+    if (!window.speechSynthesis) return;
+    const load = () => setVoicesReady((window.speechSynthesis.getVoices() || []).length > 0);
+    load();
+    window.speechSynthesis.addEventListener("voiceschanged", load);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
+  }, []);
+
   const pickRandom = () => {
-    const options = LISTENING_ITEMS.filter((l) => l.id !== item.id);
+    const options = LISTENING_ALL.filter((l) => l.id !== item.id);
     setItem(options[Math.floor(Math.random() * options.length)]);
     setInput(""); setPlayed(0); setPhase("ready"); setResult(null);
   };
@@ -2293,6 +2768,9 @@ function ListeningPractice({ onComplete }) {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(item.text);
     u.rate = 0.95;
+    u.lang = accent;
+    const v = voiceForAccent(accent);
+    if (v) u.voice = v;
     window.speechSynthesis.speak(u);
     setPlayed((p) => p + 1);
   };
@@ -2319,9 +2797,33 @@ function ListeningPractice({ onComplete }) {
       )}
 
       <div className="pc-card p-7">
-        <div className="flex items-center gap-2" style={{ marginBottom: 14 }}>
+        <div className="flex items-center gap-2 flex-wrap" style={{ marginBottom: 14 }}>
           <Pill accent="teal">{item.difficulty}</Pill>
           {played > 0 && <Pill accent="gold">{`Played ${played}×`}</Pill>}
+        </div>
+
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 7 }}>Accent</div>
+          <div className="pc-tabrow" style={{ marginBottom: 0 }}>
+            {ACCENTS.map((a) => {
+              const available = voicesReady ? !!voiceForAccent(a.id) : true;
+              return (
+                <button
+                  key={a.id}
+                  className={`pc-tab ${accent === a.id ? "pc-tab-active" : ""}`}
+                  onClick={() => setAccent(a.id)}
+                  title={available ? `${a.label} English` : `${a.label} voice not installed — closest match will be used`}
+                >
+                  {a.label}{!available && " *"}
+                </button>
+              );
+            })}
+          </div>
+          {voicesReady && !voiceForAccent(accent) && (
+            <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 7 }}>
+              Your system doesn't have this exact voice installed, so the closest available English voice is used.
+            </p>
+          )}
         </div>
 
         <button className="pc-btn-primary" onClick={playAudio} disabled={!synthSupported}>
@@ -2529,7 +3031,8 @@ function PictureDescription({ onComplete }) {
 /* ============================== OPEN RESPONSE ============================== */
 
 function OpenResponse({ onComplete }) {
-  const [question, setQuestion] = useState(OPEN_QUESTIONS[0]);
+  const [mode, setMode] = useState("all");
+  const [question, setQuestion] = useState(INTERVIEW_ALL[0]);
   const [phase, setPhase] = useState("ready"); // ready | prepping | recording | done
   const [prepLeft, setPrepLeft] = useState(8);
   const [elapsed, setElapsed] = useState(0);
@@ -2552,8 +3055,17 @@ function OpenResponse({ onComplete }) {
   };
 
   const pickRandom = () => {
-    const options = OPEN_QUESTIONS.filter((q) => q.id !== question.id);
-    setQuestion(options[Math.floor(Math.random() * options.length)]);
+    const pool = INTERVIEW_ALL.filter((q) => mode === "all" || q.mode === mode);
+    const options = pool.filter((q) => q.id !== question.id);
+    const source = options.length ? options : pool;
+    setQuestion(source[Math.floor(Math.random() * source.length)]);
+    reset();
+  };
+
+  const switchMode = (m) => {
+    setMode(m);
+    const pool = INTERVIEW_ALL.filter((q) => m === "all" || q.mode === m);
+    if (pool.length) setQuestion(pool[Math.floor(Math.random() * pool.length)]);
     reset();
   };
 
@@ -2619,6 +3131,20 @@ function OpenResponse({ onComplete }) {
       {!speech.supported && (
         <div className="pc-banner" data-accent="coral"><AlertTriangle size={15} /> This browser can't transcribe speech. Chrome works best — you can still type your answer to get scored.</div>
       )}
+
+      <div className="pc-tabrow">
+        <button className={`pc-tab ${mode === "all" ? "pc-tab-active" : ""}`} onClick={() => switchMode("all")}>
+          <Sparkles size={14} /> All ({INTERVIEW_ALL.length})
+        </button>
+        {INTERVIEW_MODES.map((m) => {
+          const count = INTERVIEW_ALL.filter((q) => q.mode === m.id).length;
+          return (
+            <button key={m.id} className={`pc-tab ${mode === m.id ? "pc-tab-active" : ""}`} onClick={() => switchMode(m.id)}>
+              <m.icon size={14} /> {m.label} ({count})
+            </button>
+          );
+        })}
+      </div>
 
       <div className="pc-card p-7">
         <p className="pc-passage-text" style={{ fontSize: 20 }}>{question.q}</p>
@@ -2700,15 +3226,15 @@ function VocabularyBuilder({ data, onToggleBookmark }) {
   const [search, setSearch] = useState("");
 
   const dailyWords = useMemo(() => {
-    const dayIndex = Math.floor(Date.now() / 86400000) % VOCAB_BANK.length;
-    return Array.from({ length: 5 }, (_, i) => VOCAB_BANK[(dayIndex + i) % VOCAB_BANK.length]);
+    const dayIndex = Math.floor(Date.now() / 86400000) % VOCAB_ALL.length;
+    return Array.from({ length: 5 }, (_, i) => VOCAB_ALL[(dayIndex + i) % VOCAB_ALL.length]);
   }, []);
 
-  const bookmarkedWords = VOCAB_BANK.filter((w) => (data.vocabBookmarks || []).includes(w.id));
+  const bookmarkedWords = VOCAB_ALL.filter((w) => (data.vocabBookmarks || []).includes(w.id));
 
   const searched = search.trim()
-    ? VOCAB_BANK.filter((w) => w.word.toLowerCase().includes(search.toLowerCase()) || w.meaning.toLowerCase().includes(search.toLowerCase()))
-    : VOCAB_BANK;
+    ? VOCAB_ALL.filter((w) => w.word.toLowerCase().includes(search.toLowerCase()) || w.meaning.toLowerCase().includes(search.toLowerCase()))
+    : VOCAB_ALL;
 
   const list = tab === "daily" ? dailyWords : tab === "bookmarked" ? bookmarkedWords : searched;
 
@@ -2723,7 +3249,7 @@ function VocabularyBuilder({ data, onToggleBookmark }) {
 
       <div className="pc-tabrow">
         <button className={`pc-tab ${tab === "daily" ? "pc-tab-active" : ""}`} onClick={() => setTab("daily")}><Sparkles size={14} /> Today's Words</button>
-        <button className={`pc-tab ${tab === "all" ? "pc-tab-active" : ""}`} onClick={() => setTab("all")}><BookOpen size={14} /> All Words ({VOCAB_BANK.length})</button>
+        <button className={`pc-tab ${tab === "all" ? "pc-tab-active" : ""}`} onClick={() => setTab("all")}><BookOpen size={14} /> All Words ({VOCAB_ALL.length})</button>
         <button className={`pc-tab ${tab === "bookmarked" ? "pc-tab-active" : ""}`} onClick={() => setTab("bookmarked")}><Star size={14} /> Bookmarked ({bookmarkedWords.length})</button>
       </div>
 
@@ -2776,6 +3302,351 @@ function VocabularyBuilder({ data, onToggleBookmark }) {
 }
 
 /* ============================== MOCK ASSESSMENT ============================== */
+
+/* ============================== EXPANDED BANKS (appended) ============================== */
+
+/* ---- Listening: procedurally expanded dictation bank ---- */
+const LISTENING_EXTRA_TEMPLATES = [
+  { d: "Easy", t: (n, o) => `Please share the ${o} with ${n} before the end of the day.` },
+  { d: "Easy", t: (n, o) => `${n} will handle the ${o} while the manager is away.` },
+  { d: "Easy", t: (n, o) => `The ${o} has been rescheduled to Thursday morning.` },
+  { d: "Easy", t: (n, o) => `Kindly confirm whether the ${o} is ready for review.` },
+  { d: "Easy", t: (n, o) => `We have received your ${o} and will respond shortly.` },
+  { d: "Easy", t: (n, o) => `${n} asked for a short update on the ${o}.` },
+  { d: "Medium", t: (n, o) => `The team agreed to revisit the ${o} after collecting more feedback from the client.` },
+  { d: "Medium", t: (n, o) => `${n} pointed out several inconsistencies in the ${o} during yesterday's review.` },
+  { d: "Medium", t: (n, o) => `Please ensure the ${o} is backed up before the system maintenance begins tonight.` },
+  { d: "Medium", t: (n, o) => `The finance department requested a detailed breakdown of the costs listed in the ${o}.` },
+  { d: "Medium", t: (n, o) => `Our supervisor suggested postponing the ${o} until the new policy takes effect.` },
+  { d: "Medium", t: (n, o) => `${n} will present the revised ${o} at the beginning of next week's meeting.` },
+  { d: "Hard", t: (n, o) => `Despite repeated delays, the team managed to finalize the ${o} well before the revised deadline.` },
+  { d: "Hard", t: (n, o) => `The committee concluded that the ${o} required substantial revision before it could be approved.` },
+  { d: "Hard", t: (n, o) => `${n} explained that the discrepancies in the ${o} resulted from an outdated reporting template.` },
+  { d: "Hard", t: (n, o) => `Stakeholders across three departments were consulted before any changes to the ${o} were authorized.` },
+  { d: "Hard", t: (n, o) => `Although the initial estimate seemed reasonable, further analysis of the ${o} revealed significant gaps.` },
+  { d: "Hard", t: (n, o) => `The organization decided to standardize the ${o} across all regional offices by the next quarter.` },
+];
+
+const LISTENING_ANNOUNCEMENTS = [
+  { d: "Easy", text: "Attention passengers, the train to the central station will depart from platform four." },
+  { d: "Easy", text: "The cafeteria will remain closed for maintenance until Monday afternoon." },
+  { d: "Easy", text: "All employees are requested to collect their identity cards from the reception desk." },
+  { d: "Medium", text: "Visitors are reminded that photography is not permitted anywhere inside the laboratory area." },
+  { d: "Medium", text: "The scheduled network upgrade will take place this weekend and may cause brief service interruptions." },
+  { d: "Medium", text: "Candidates appearing for the assessment must report at least thirty minutes before the scheduled time." },
+  { d: "Hard", text: "Due to unforeseen circumstances, the annual conference has been postponed and revised dates will be communicated shortly." },
+  { d: "Hard", text: "Employees travelling on official assignments must obtain prior approval and submit all supporting documents within seven working days." },
+];
+
+const LISTENING_CONVERSATIONS = [
+  { d: "Medium", text: "I tried calling the vendor twice this morning but nobody answered the phone." },
+  { d: "Medium", text: "Could we move our one on one to Wednesday? I have a client call at that time." },
+  { d: "Medium", text: "She mentioned that the design files were shared in the project folder yesterday." },
+  { d: "Medium", text: "If the testing goes well, we should be able to release by the end of the month." },
+  { d: "Hard", text: "He suggested that we document the entire process now, so the next team does not have to reverse engineer it later." },
+  { d: "Hard", text: "The client asked whether we could accommodate two additional features without extending the original timeline." },
+  { d: "Hard", text: "I would rather delay the launch by a week than ship something the support team cannot maintain." },
+  { d: "Hard", text: "We agreed that any change to the requirements after this point would need written approval from both sides." },
+];
+
+function buildListeningBank() {
+  const items = [...LISTENING_ITEMS];
+  LISTENING_EXTRA_TEMPLATES.forEach((tpl, ti) => {
+    OBJS.forEach((o, oi) => {
+      if ((ti + oi) % 3 !== 0) return; // sample, keeps the bank varied without bloating
+      items.push({ id: `lix-${ti}-${oi}`, difficulty: tpl.d, category: "Workplace", text: tpl.t(pick(NAMES, ti + oi), o) });
+    });
+  });
+  LISTENING_ANNOUNCEMENTS.forEach((a, i) => items.push({ id: `lia-${i}`, difficulty: a.d, category: "Announcement", text: a.text }));
+  LISTENING_CONVERSATIONS.forEach((c, i) => items.push({ id: `lic-${i}`, difficulty: c.d, category: "Conversation", text: c.text }));
+  const seen = new Set();
+  return items.filter((it) => (seen.has(it.text) ? false : (seen.add(it.text), true)));
+}
+
+/* ---- Interview questions by interviewer mode ---- */
+const INTERVIEW_MODES = [
+  { id: "hr", label: "HR Round", icon: User },
+  { id: "managerial", label: "Managerial", icon: Target },
+  { id: "behavioral", label: "Behavioural / STAR", icon: Sparkles },
+  { id: "technicalHr", label: "Technical HR", icon: GraduationCap },
+  { id: "client", label: "Client Facing", icon: MessageSquare },
+];
+
+const INTERVIEW_BANK = [
+  // --- HR ---
+  { m: "hr", q: "Tell me about yourself.", tip: "Cover your background, key skills, and what you're looking for — in under a minute." },
+  { m: "hr", q: "Why do you want to join this company?", tip: "Connect the company's actual work to your own goals, not generic praise." },
+  { m: "hr", q: "What are your greatest strengths?", tip: "Pick two and back each with a short, specific example." },
+  { m: "hr", q: "What is one area you are working to improve?", tip: "Be honest, then name a concrete step you're already taking." },
+  { m: "hr", q: "Where do you see yourself in five years?", tip: "Be realistic and tie it back to this role and industry." },
+  { m: "hr", q: "Why should we hire you?", tip: "Match your specific strengths to what the role actually needs." },
+  { m: "hr", q: "Are you willing to relocate for this role?", tip: "Give a clear answer, and explain your reasoning briefly." },
+  { m: "hr", q: "How do you handle pressure or tight deadlines?", tip: "Give a concrete example rather than a general philosophy." },
+  { m: "hr", q: "What motivates you to do your best work?", tip: "Ground your answer in a real moment, not a general statement." },
+  { m: "hr", q: "Tell me about your family background.", tip: "Keep it brief and professional — two or three sentences is plenty." },
+  { m: "hr", q: "What do you know about our company?", tip: "Mention their services, scale, or recent work — show you researched." },
+  { m: "hr", q: "Are you comfortable working in rotational shifts?", tip: "Answer directly, and mention any genuine constraints honestly." },
+  { m: "hr", q: "What are your salary expectations?", tip: "Give a range, and say you're open to discussing the full package." },
+  { m: "hr", q: "Do you prefer working independently or in a team?", tip: "Show you can do both, with an example of each." },
+  { m: "hr", q: "How would your friends describe you?", tip: "Choose traits that also matter professionally." },
+  { m: "hr", q: "What are your hobbies outside of academics?", tip: "Be genuine, and connect one to a transferable skill if you can." },
+  { m: "hr", q: "Why did you choose your engineering branch?", tip: "Show genuine reasoning, not just marks or family pressure." },
+  { m: "hr", q: "How do you keep yourself updated with new technology?", tip: "Name specific sources — courses, communities, projects." },
+  { m: "hr", q: "What was the biggest challenge during your degree?", tip: "Focus on how you responded, not just the difficulty." },
+  { m: "hr", q: "Do you have any questions for us?", tip: "Always have two ready — about the team, the work, or growth." },
+
+  // --- Managerial ---
+  { m: "managerial", q: "How do you prioritise when everything seems urgent?", tip: "Describe your actual method — impact, deadlines, dependencies." },
+  { m: "managerial", q: "Describe a time you disagreed with a decision from above.", tip: "Show respect for the process while explaining how you raised it." },
+  { m: "managerial", q: "How would you handle a teammate who is not contributing?", tip: "Start with a private conversation before escalating." },
+  { m: "managerial", q: "How do you measure whether a project succeeded?", tip: "Go beyond 'it was delivered' — mention quality and outcomes." },
+  { m: "managerial", q: "You are given a deadline you believe is unrealistic. What do you do?", tip: "Raise it early with data and propose alternatives." },
+  { m: "managerial", q: "How do you delegate work within a team?", tip: "Talk about matching tasks to strengths and following up." },
+  { m: "managerial", q: "Describe a time you had to make a decision without complete information.", tip: "Explain what you did know and how you reduced the risk." },
+  { m: "managerial", q: "How do you handle a client who keeps changing requirements?", tip: "Mention documentation, scope discussions, and staying professional." },
+  { m: "managerial", q: "What would you do in your first thirty days in this role?", tip: "Learning first, then contributing — show humility and initiative." },
+  { m: "managerial", q: "How do you keep a team motivated during a difficult phase?", tip: "Concrete actions beat generic talk about positivity." },
+  { m: "managerial", q: "Tell me about a time you improved a process.", tip: "State the before, what you changed, and the measurable after." },
+  { m: "managerial", q: "How do you handle competing requests from two seniors?", tip: "Clarify priorities openly rather than guessing." },
+
+  // --- Behavioural / STAR ---
+  { m: "behavioral", q: "Tell me about a time you worked in a team.", tip: "Situation, Task, Action, Result — keep each part short." },
+  { m: "behavioral", q: "Describe a challenge you faced and how you handled it.", tip: "Focus on the actions you took, not just the difficulty." },
+  { m: "behavioral", q: "Tell me about a time you failed.", tip: "Own it honestly, then focus on what changed afterwards." },
+  { m: "behavioral", q: "Describe a time you had to learn something quickly.", tip: "Explain your approach to learning, not just what you learned." },
+  { m: "behavioral", q: "Tell me about a conflict you had with a teammate.", tip: "Show maturity — describe resolution, not blame." },
+  { m: "behavioral", q: "Describe a time you took the lead without being asked.", tip: "Show initiative and the outcome it produced." },
+  { m: "behavioral", q: "Tell me about a time you received harsh criticism.", tip: "Show that you listened and acted on it." },
+  { m: "behavioral", q: "Describe a time you had to persuade someone.", tip: "Explain how you understood their position first." },
+  { m: "behavioral", q: "Tell me about a deadline you nearly missed.", tip: "Be honest, and explain what you changed afterwards." },
+  { m: "behavioral", q: "Describe a time you helped someone on your team.", tip: "Keep the focus on impact rather than self-praise." },
+  { m: "behavioral", q: "Tell me about your most significant achievement.", tip: "Explain why it mattered, not just what it was." },
+  { m: "behavioral", q: "Describe a time you had to adapt to sudden change.", tip: "Show flexibility and a calm, structured response." },
+  { m: "behavioral", q: "Tell me about a time you had too much on your plate.", tip: "Describe how you triaged and communicated." },
+  { m: "behavioral", q: "Describe a situation where you had to say no.", tip: "Show that you were respectful but clear." },
+
+  // --- Technical HR ---
+  { m: "technicalHr", q: "Describe your final year project in simple terms.", tip: "Explain it as if to a non-technical listener." },
+  { m: "technicalHr", q: "What was the hardest technical problem you solved?", tip: "Describe the problem, your approach, and the result." },
+  { m: "technicalHr", q: "Which technology are you most comfortable with, and why?", tip: "Be honest about your depth — don't overclaim." },
+  { m: "technicalHr", q: "How do you approach debugging something you have never seen?", tip: "Describe a systematic method, not guesswork." },
+  { m: "technicalHr", q: "What did you contribute personally to your team project?", tip: "Be specific about your own role." },
+  { m: "technicalHr", q: "How do you decide between two possible solutions?", tip: "Mention trade-offs: time, maintainability, performance." },
+  { m: "technicalHr", q: "What would you do differently if you rebuilt your project today?", tip: "Shows reflection and growth — be concrete." },
+  { m: "technicalHr", q: "How comfortable are you learning a completely new stack?", tip: "Give evidence from a time you already did this." },
+  { m: "technicalHr", q: "Explain a technical concept you find interesting.", tip: "Clarity matters more than complexity here." },
+  { m: "technicalHr", q: "How do you ensure the quality of your work?", tip: "Mention testing, reviews, and checking your own assumptions." },
+
+  // --- Client facing ---
+  { m: "client", q: "How would you explain a delay to a frustrated client?", tip: "Acknowledge, explain briefly, then focus on the recovery plan." },
+  { m: "client", q: "A client asks for something outside scope. How do you respond?", tip: "Be helpful but clear about process and impact." },
+  { m: "client", q: "How do you build trust with a new client?", tip: "Consistency and small delivered promises beat grand gestures." },
+  { m: "client", q: "How would you handle a client who is unhappy with the work?", tip: "Listen fully first, then address specifics." },
+  { m: "client", q: "Describe how you would run a status update call.", tip: "Structure: progress, risks, decisions needed, next steps." },
+  { m: "client", q: "How do you say no to a client without damaging the relationship?", tip: "Offer an alternative rather than a flat refusal." },
+  { m: "client", q: "A client misunderstands a technical limitation. What do you do?", tip: "Explain plainly, without jargon or condescension." },
+  { m: "client", q: "How do you handle a client who contacts you outside working hours?", tip: "Show professionalism while setting sustainable expectations." },
+];
+
+function buildInterviewBank() {
+  const out = INTERVIEW_BANK.map((item, i) => ({ id: `iq${i}`, mode: item.m, q: item.q, tip: item.tip }));
+  // keep the original questions available too
+  OPEN_QUESTIONS.forEach((q, i) => {
+    if (!out.some((o) => o.q === q.q)) out.push({ id: `iqo${i}`, mode: "hr", q: q.q, tip: q.tip });
+  });
+  return out;
+}
+
+/* ---- Vocabulary: additional placement-relevant words ---- */
+const VOCAB_EXTRA = [
+  ["Concur", "To agree with someone or something.", ["Agree", "Assent", "Consent"], ["Disagree", "Dissent"], "The panel concurred with the recommendation put forward by the audit team."],
+  ["Elaborate", "To explain something in greater detail.", ["Expand", "Detail", "Clarify"], ["Summarise", "Condense"], "Could you elaborate on how the new process improves turnaround time?"],
+  ["Substantiate", "To support a claim with evidence.", ["Prove", "Verify", "Corroborate"], ["Disprove", "Refute"], "He substantiated his argument with data from the last three quarters."],
+  ["Ambitious", "Having a strong desire to succeed.", ["Driven", "Aspiring", "Determined"], ["Unmotivated", "Complacent"], "She set an ambitious target for the team's first quarter."],
+  ["Reliable", "Consistently good in quality or performance.", ["Dependable", "Trustworthy", "Consistent"], ["Unreliable", "Erratic"], "He quickly became the most reliable member of the support team."],
+  ["Persuasive", "Good at convincing others.", ["Convincing", "Compelling", "Cogent"], ["Unconvincing", "Weak"], "Her persuasive presentation secured approval for the extra budget."],
+  ["Perceptive", "Quick to notice or understand things.", ["Insightful", "Observant", "Astute"], ["Oblivious", "Unobservant"], "A perceptive manager notices problems before they escalate."],
+  ["Conscientious", "Careful and thorough in one's work.", ["Diligent", "Scrupulous", "Painstaking"], ["Careless", "Negligent"], "His conscientious documentation saved the team hours of rework."],
+  ["Composed", "Calm and in control of one's feelings.", ["Calm", "Collected", "Poised"], ["Agitated", "Flustered"], "She stayed composed even when the client raised his voice."],
+  ["Decisive", "Able to make decisions quickly and effectively.", ["Resolute", "Firm", "Determined"], ["Indecisive", "Hesitant"], "The situation called for a decisive response from leadership."],
+  ["Innovative", "Featuring new methods or ideas.", ["Inventive", "Original", "Creative"], ["Conventional", "Derivative"], "Their innovative approach cut processing time by half."],
+  ["Analytical", "Relating to careful, logical analysis.", ["Logical", "Methodical", "Systematic"], ["Illogical", "Haphazard"], "The role requires an analytical mindset and comfort with data."],
+  ["Articulation", "The clear expression of ideas.", ["Expression", "Enunciation", "Delivery"], ["Mumbling", "Vagueness"], "Clear articulation matters as much as the content of your answer."],
+  ["Assertive", "Confident and direct in expressing views.", ["Confident", "Direct", "Self-assured"], ["Timid", "Passive"], "He learned to be more assertive when negotiating timelines."],
+  ["Amicable", "Characterised by friendliness and goodwill.", ["Friendly", "Cordial", "Harmonious"], ["Hostile", "Antagonistic"], "The two teams reached an amicable agreement on the shared roadmap."],
+  ["Prudent", "Acting with care and thought for the future.", ["Cautious", "Judicious", "Sensible"], ["Reckless", "Rash"], "It was a prudent decision to keep a buffer in the schedule."],
+  ["Viable", "Capable of working successfully.", ["Feasible", "Workable", "Practicable"], ["Unworkable", "Impractical"], "Only two of the five proposals turned out to be commercially viable."],
+  ["Intuitive", "Easy to understand without instruction.", ["Self-explanatory", "Instinctive", "Natural"], ["Confusing", "Counterintuitive"], "Users praised the intuitive layout of the new dashboard."],
+  ["Redundancy", "The state of being no longer needed.", ["Superfluity", "Excess", "Duplication"], ["Necessity", "Essentiality"], "Removing the redundancy in the workflow shortened it by two steps."],
+  ["Escalate", "To refer an issue to a higher level.", ["Raise", "Refer", "Elevate"], ["De-escalate", "Resolve"], "The agent escalated the complaint after failing to resolve it."],
+  ["Deadline", "The latest time by which something must be done.", ["Cut-off", "Time limit", "Due date"], ["Extension", "Postponement"], "We agreed on a realistic deadline before starting the work."],
+  ["Delegation", "The assignment of responsibility to others.", ["Assignment", "Devolution", "Handover"], ["Retention", "Micromanagement"], "Effective delegation freed the manager to focus on strategy."],
+  ["Collaborative", "Produced by two or more parties working together.", ["Cooperative", "Joint", "Shared"], ["Solitary", "Competitive"], "The report was a collaborative effort across three departments."],
+  ["Transparent", "Open, honest and easy to understand.", ["Open", "Candid", "Clear"], ["Opaque", "Secretive"], "Transparent communication reduced speculation during the restructuring."],
+  ["Accountability", "The obligation to accept responsibility.", ["Responsibility", "Answerability", "Liability"], ["Impunity", "Evasion"], "Clear accountability prevented tasks from slipping through the cracks."],
+  ["Initiative", "The ability to act independently.", ["Enterprise", "Drive", "Resourcefulness"], ["Passivity", "Apathy"], "She showed initiative by fixing the issue before it was reported."],
+  ["Consensus", "General agreement within a group.", ["Agreement", "Accord", "Unanimity"], ["Disagreement", "Discord"], "The team reached a consensus after a long discussion."],
+  ["Constructive", "Serving a useful and helpful purpose.", ["Helpful", "Productive", "Positive"], ["Destructive", "Unhelpful"], "He offered constructive criticism instead of simply listing flaws."],
+  ["Proficient", "Competent and skilled in an activity.", ["Skilled", "Adept", "Capable"], ["Incompetent", "Unskilled"], "She is proficient in three programming languages."],
+  ["Versatility", "The ability to adapt to many functions.", ["Adaptability", "Flexibility", "Range"], ["Rigidity", "Narrowness"], "His versatility made him valuable across several teams."],
+  ["Rapport", "A close and harmonious relationship.", ["Bond", "Connection", "Affinity"], ["Discord", "Friction"], "Building rapport early made the negotiation much smoother."],
+  ["Feasibility", "The state of being achievable.", ["Practicality", "Viability", "Workability"], ["Impossibility", "Impracticality"], "The team ran a feasibility study before committing resources."],
+  ["Compliance", "Acting according to rules or standards.", ["Conformity", "Adherence", "Observance"], ["Violation", "Breach"], "All vendors must demonstrate compliance with the data policy."],
+  ["Discrepancy", "A difference between things that should match.", ["Inconsistency", "Mismatch", "Variance"], ["Agreement", "Consistency"], "The auditor flagged a discrepancy between the two reports."],
+  ["Mitigate", "To make something less severe.", ["Reduce", "Alleviate", "Lessen"], ["Aggravate", "Worsen"], "We added extra testing to mitigate the risk of a faulty release."],
+  ["Streamline", "To make a process more efficient.", ["Simplify", "Optimise", "Refine"], ["Complicate", "Encumber"], "Automating approvals streamlined the onboarding process."],
+  ["Comprehensive", "Complete and including everything necessary.", ["Thorough", "Exhaustive", "Complete"], ["Partial", "Superficial"], "The client asked for a comprehensive review of all regions."],
+  ["Deliverable", "A tangible item produced as part of a project.", ["Output", "Product", "Result"], ["Concept", "Idea"], "Each phase of the project has a clearly defined deliverable."],
+  ["Contingency", "A plan for a possible future event.", ["Backup", "Fallback", "Provision"], ["Certainty", "Guarantee"], "We built a contingency into the schedule for unexpected delays."],
+  ["Benchmark", "A standard used for comparison.", ["Standard", "Yardstick", "Reference"], ["Anomaly", "Outlier"], "Their response time became the benchmark for the whole industry."],
+  ["Scalable", "Able to grow without losing performance.", ["Expandable", "Extensible", "Adaptable"], ["Limited", "Rigid"], "The architecture had to be scalable to handle future growth."],
+  ["Stakeholder", "A person with an interest in a project.", ["Party", "Participant", "Investor"], ["Bystander", "Outsider"], "Every stakeholder was consulted before the scope was finalised."],
+  ["Iteration", "A repeated cycle of development or refinement.", ["Cycle", "Revision", "Pass"], ["Finalisation", "Completion"], "The design improved with each iteration based on user feedback."],
+  ["Alignment", "A state of agreement or coordination.", ["Agreement", "Coordination", "Harmony"], ["Misalignment", "Conflict"], "We need alignment across teams before the sprint begins."],
+  ["Bandwidth", "The capacity to take on additional work.", ["Capacity", "Availability", "Headroom"], ["Overload", "Saturation"], "I don't have the bandwidth to take another project this month."],
+  ["Onboarding", "The process of integrating a new employee.", ["Induction", "Orientation", "Integration"], ["Offboarding", "Exit"], "A structured onboarding helps new hires become productive faster."],
+  ["Retention", "The ability to keep employees or customers.", ["Preservation", "Continuity", "Loyalty"], ["Attrition", "Turnover"], "Better support improved customer retention significantly."],
+  ["Attrition", "The gradual loss of employees over time.", ["Turnover", "Departure", "Wastage"], ["Retention", "Loyalty"], "High attrition in the first year suggested an onboarding problem."],
+  ["Escalation", "The act of raising an issue to a higher level.", ["Referral", "Elevation", "Intensification"], ["Resolution", "De-escalation"], "The escalation reached senior management within an hour."],
+  ["Turnaround", "The time taken to complete a process.", ["Completion time", "Response time", "Cycle time"], ["Delay", "Backlog"], "The team cut the turnaround from five days to two."],
+  ["Preliminary", "Coming before the main part.", ["Initial", "Introductory", "Preparatory"], ["Final", "Conclusive"], "The preliminary findings looked promising but needed verification."],
+  ["Subsequent", "Coming after something in time.", ["Following", "Later", "Ensuing"], ["Previous", "Prior"], "All subsequent updates were shared through the project channel."],
+  ["Simultaneously", "At the same time.", ["Concurrently", "Together", "At once"], ["Sequentially", "Separately"], "The two modules were developed simultaneously by different teams."],
+  ["Furthermore", "In addition to what has been said.", ["Moreover", "Additionally", "Besides"], ["However", "Conversely"], "Furthermore, the revised plan reduces the overall cost."],
+  ["Nevertheless", "In spite of that.", ["Nonetheless", "However", "Even so"], ["Therefore", "Consequently"], "The budget was tight; nevertheless, the team delivered on time."],
+  ["Consequently", "As a result of something.", ["Therefore", "Hence", "Accordingly"], ["Nevertheless", "Regardless"], "The server failed and consequently the release was postponed."],
+  ["Regarding", "Concerning or about a subject.", ["Concerning", "About", "Respecting"], ["Excluding", "Disregarding"], "I am writing regarding the invoice sent last Tuesday."],
+  ["Acknowledge", "To accept or admit the existence of something.", ["Recognise", "Admit", "Confirm"], ["Deny", "Ignore"], "Please acknowledge receipt of this document at your earliest convenience."],
+  ["Clarify", "To make something clearer or easier to understand.", ["Explain", "Elucidate", "Simplify"], ["Obscure", "Confuse"], "Could you clarify which version of the file you need?"],
+  ["Reiterate", "To say something again for emphasis.", ["Repeat", "Restate", "Emphasise"], ["Retract", "Withdraw"], "Let me reiterate that the deadline has not changed."],
+  ["Expedite", "To make a process happen faster.", ["Accelerate", "Hasten", "Speed up"], ["Delay", "Hinder"], "We asked the vendor to expedite the shipment."],
+  ["Facilitate", "To make an action easier.", ["Enable", "Assist", "Ease"], ["Hinder", "Obstruct"], "The new tool facilitated smoother handovers between shifts."],
+  ["Implement", "To put a plan into effect.", ["Execute", "Apply", "Enact"], ["Abandon", "Shelve"], "We will implement the changes in the next release cycle."],
+  ["Anticipate", "To expect or predict something.", ["Expect", "Foresee", "Predict"], ["Overlook", "Ignore"], "We anticipate higher traffic during the festive period."],
+  ["Compile", "To collect information into a single document.", ["Assemble", "Gather", "Collate"], ["Scatter", "Disperse"], "She compiled the responses into a single summary report."],
+  ["Consolidate", "To combine into a single, stronger whole.", ["Merge", "Unify", "Combine"], ["Separate", "Fragment"], "They consolidated three spreadsheets into one master file."],
+  ["Coordinate", "To organise people or activities together.", ["Organise", "Synchronise", "Arrange"], ["Disorganise", "Disrupt"], "She coordinated the release across four different teams."],
+  ["Evaluate", "To judge the quality or value of something.", ["Assess", "Appraise", "Judge"], ["Ignore", "Overlook"], "The panel will evaluate each candidate on the same criteria."],
+  ["Prioritise", "To arrange in order of importance.", ["Rank", "Order", "Triage"], ["Neglect", "Disregard"], "He learned to prioritise urgent tickets over routine requests."],
+  ["Outline", "To describe the main features of something.", ["Summarise", "Sketch", "Draft"], ["Detail", "Elaborate"], "Please outline your approach before starting the work."],
+  ["Allocate", "To distribute resources for a purpose.", ["Assign", "Distribute", "Apportion"], ["Withhold", "Retain"], "The manager allocated two developers to the migration."],
+  ["Optimise", "To make something as effective as possible.", ["Improve", "Refine", "Enhance"], ["Worsen", "Degrade"], "We optimised the query and cut load time by half."],
+  ["Diagnose", "To identify the nature of a problem.", ["Identify", "Pinpoint", "Determine"], ["Misdiagnose", "Overlook"], "It took two hours to diagnose the root cause of the outage."],
+  ["Negotiate", "To reach an agreement through discussion.", ["Bargain", "Discuss", "Mediate"], ["Dictate", "Impose"], "They negotiated a revised timeline that suited both sides."],
+  ["Comprehend", "To understand something fully.", ["Understand", "Grasp", "Fathom"], ["Misunderstand", "Misread"], "It took time to comprehend the full scope of the migration."],
+  ["Sustain", "To maintain something over time.", ["Maintain", "Uphold", "Continue"], ["Abandon", "Discontinue"], "It is hard to sustain that pace for an entire quarter."],
+  ["Adhere", "To stick to a rule or agreement.", ["Comply", "Observe", "Follow"], ["Violate", "Disregard"], "All teams must adhere to the coding standards."],
+  ["Emphasise", "To give special importance to something.", ["Stress", "Highlight", "Underline"], ["Downplay", "Understate"], "The trainer emphasised the importance of clear documentation."],
+  ["Undertake", "To commit to and begin a task.", ["Commence", "Assume", "Take on"], ["Abandon", "Decline"], "She undertook the audit despite the tight schedule."],
+  ["Compensate", "To make up for something.", ["Offset", "Recompense", "Balance"], ["Deprive", "Withhold"], "Extra staffing compensated for the shortened timeline."],
+  ["Deteriorate", "To become progressively worse.", ["Decline", "Worsen", "Degrade"], ["Improve", "Recover"], "Service quality deteriorated after the support team was reduced."],
+  ["Enhance", "To improve the quality or value of something.", ["Improve", "Augment", "Boost"], ["Diminish", "Impair"], "The update enhanced the reliability of the reporting module."],
+  ["Fluctuate", "To rise and fall irregularly.", ["Vary", "Oscillate", "Waver"], ["Stabilise", "Steady"], "Demand tends to fluctuate towards the end of the year."],
+  ["Integral", "Necessary to make a whole complete.", ["Essential", "Fundamental", "Intrinsic"], ["Peripheral", "Optional"], "Testing is an integral part of our release process."],
+  ["Tentative", "Not certain or fixed; provisional.", ["Provisional", "Preliminary", "Unconfirmed"], ["Definite", "Confirmed"], "We have a tentative date for the launch, pending approval."],
+  ["Explicit", "Stated clearly and in detail.", ["Clear", "Unambiguous", "Direct"], ["Implicit", "Vague"], "The contract was explicit about the delivery obligations."],
+  ["Implicit", "Suggested but not directly expressed.", ["Implied", "Unspoken", "Tacit"], ["Explicit", "Stated"], "There was an implicit expectation that seniors would mentor juniors."],
+  ["Coherent", "Logical and consistent.", ["Logical", "Consistent", "Lucid"], ["Incoherent", "Disjointed"], "He gave a coherent explanation of the technical issue."],
+  ["Concise", "Giving information clearly in few words.", ["Brief", "Succinct", "Terse"], ["Verbose", "Rambling"], "Keep the summary concise — one paragraph is enough."],
+  ["Elaborate (adj)", "Involving many carefully arranged details.", ["Detailed", "Intricate", "Complex"], ["Simple", "Basic"], "The proposal included an elaborate implementation plan."],
+  ["Objective (adj)", "Not influenced by personal feelings.", ["Impartial", "Unbiased", "Neutral"], ["Subjective", "Biased"], "The review was objective and based purely on delivery metrics."],
+  ["Subjective", "Based on personal feelings or opinions.", ["Personal", "Biased", "Individual"], ["Objective", "Impartial"], "Design preferences are often subjective rather than measurable."],
+  ["Feasible", "Possible to do easily or conveniently.", ["Achievable", "Practicable", "Realistic"], ["Impossible", "Unrealistic"], "The client asked whether the revised deadline was feasible."],
+  ["Rigorous", "Extremely thorough and careful.", ["Thorough", "Strict", "Exacting"], ["Lax", "Sloppy"], "The product went through rigorous security testing."],
+  ["Ambiguous", "Open to more than one interpretation.", ["Vague", "Unclear", "Equivocal"], ["Clear", "Definite"], "The requirement was ambiguous, so the team asked for clarification."],
+  ["Meticulous", "Showing great attention to detail.", ["Precise", "Painstaking", "Thorough"], ["Careless", "Slapdash"], "Her meticulous review caught errors everyone else missed."],
+  ["Resilient", "Able to recover quickly from difficulty.", ["Tough", "Hardy", "Adaptable"], ["Fragile", "Brittle"], "The team stayed resilient through a difficult quarter."],
+  ["Tenacious", "Persistent despite difficulty.", ["Persistent", "Dogged", "Relentless"], ["Yielding", "Irresolute"], "Her tenacious follow-up finally got the client to respond."],
+  ["Empathy", "The ability to understand others' feelings.", ["Compassion", "Understanding", "Sensitivity"], ["Indifference", "Apathy"], "Empathy helps support teams handle complaints calmly."],
+  ["Diplomatic", "Skilled at handling situations tactfully.", ["Tactful", "Politic", "Sensitive"], ["Blunt", "Tactless"], "She gave diplomatic feedback that did not discourage the intern."],
+  ["Candid", "Truthful and straightforward.", ["Frank", "Honest", "Direct"], ["Evasive", "Guarded"], "The manager was candid about the project's real status."],
+  ["Pragmatic", "Dealing with things sensibly and realistically.", ["Practical", "Realistic", "Sensible"], ["Idealistic", "Impractical"], "She took a pragmatic view of what could ship this month."],
+  ["Proactive", "Acting in advance of a future situation.", ["Anticipatory", "Forward-thinking", "Preemptive"], ["Reactive", "Passive"], "Being proactive about risks prevented several late surprises."],
+  ["Robust", "Strong and unlikely to fail.", ["Sturdy", "Resilient", "Solid"], ["Fragile", "Weak"], "The system needed a more robust design for peak traffic."],
+  ["Credible", "Able to be believed; convincing.", ["Believable", "Trustworthy", "Plausible"], ["Dubious", "Implausible"], "The report cited credible sources throughout."],
+  ["Discern", "To perceive or recognise clearly.", ["Detect", "Distinguish", "Perceive"], ["Overlook", "Confuse"], "Careful analysis helped them discern the real cause of the delay."],
+  ["Punctual", "Doing something at the agreed time.", ["Prompt", "Timely", "On time"], ["Late", "Tardy"], "Being punctual for interviews leaves a strong first impression."],
+  ["Aptitude", "A natural ability to do something.", ["Talent", "Flair", "Capacity"], ["Ineptitude", "Inability"], "She showed a strong aptitude for problem solving."],
+  ["Leverage", "To use something to maximum advantage.", ["Utilise", "Harness", "Exploit"], ["Waste", "Squander"], "The startup leveraged its small size to move faster."],
+  ["Scrutinise", "To examine closely and critically.", ["Inspect", "Examine", "Analyse"], ["Skim", "Overlook"], "Auditors scrutinised every transaction before signing off."],
+];
+
+function buildVocabBank() {
+  const out = [...VOCAB_BANK];
+  const seen = new Set(out.map((w) => w.word.toLowerCase()));
+  VOCAB_EXTRA.forEach((row, i) => {
+    const [word, meaning, synonyms, antonyms, example] = row;
+    if (seen.has(word.toLowerCase())) return;
+    seen.add(word.toLowerCase());
+    out.push({ id: `vx${i}`, word, meaning, synonyms, antonyms, example });
+  });
+  return out;
+}
+
+/* ---- Company assessment modes ---- */
+/* Each company weights the sections differently and uses different timing, so the mock
+   run adapts rather than being one generic format. */
+const LISTENING_ALL = buildListeningBank();
+const INTERVIEW_ALL = buildInterviewBank();
+const VOCAB_ALL = buildVocabBank();
+
+const COMPANY_MODES = [
+  {
+    id: "cognizant", name: "Cognizant", accent: "teal",
+    blurb: "Balanced across speaking, listening and grammar, with sentence repetition weighted heavily.",
+    stages: ["readAloud", "repeat", "repeat", "listening", "grammar", "picture"],
+    grammarCount: 6, speakSeconds: 45, prepSeconds: 25, listenReplays: 2,
+  },
+  {
+    id: "accenture", name: "Accenture", accent: "coral",
+    blurb: "Listening-heavy with a strong grammar section and a short spoken response.",
+    stages: ["listening", "listening", "grammar", "readAloud", "openResponse"],
+    grammarCount: 8, speakSeconds: 40, prepSeconds: 20, listenReplays: 1,
+  },
+  {
+    id: "tcs", name: "TCS", accent: "gold",
+    blurb: "Emphasis on reading aloud and structured spoken answers, with moderate grammar.",
+    stages: ["readAloud", "readAloud", "grammar", "openResponse", "listening"],
+    grammarCount: 6, speakSeconds: 50, prepSeconds: 30, listenReplays: 2,
+  },
+  {
+    id: "infosys", name: "Infosys", accent: "teal",
+    blurb: "Spoken English focus — repetition and open responses carry the most weight.",
+    stages: ["repeat", "repeat", "openResponse", "readAloud", "grammar"],
+    grammarCount: 5, speakSeconds: 45, prepSeconds: 25, listenReplays: 2,
+  },
+  {
+    id: "capgemini", name: "Capgemini", accent: "coral",
+    blurb: "Grammar-weighted with picture description and a listening dictation section.",
+    stages: ["grammar", "grammar", "picture", "listening", "readAloud"],
+    grammarCount: 10, speakSeconds: 45, prepSeconds: 30, listenReplays: 2,
+  },
+  {
+    id: "wipro", name: "Wipro", accent: "gold",
+    blurb: "Even coverage of every section, closest to a general placement communication round.",
+    stages: ["readAloud", "repeat", "grammar", "listening", "picture", "openResponse"],
+    grammarCount: 6, speakSeconds: 45, prepSeconds: 25, listenReplays: 2,
+  },
+  {
+    id: "deloitte", name: "Deloitte", accent: "teal",
+    blurb: "Interview-oriented — longer open responses with supporting grammar and listening.",
+    stages: ["openResponse", "openResponse", "grammar", "listening", "readAloud"],
+    grammarCount: 6, speakSeconds: 60, prepSeconds: 30, listenReplays: 1,
+  },
+  {
+    id: "ey", name: "EY", accent: "coral",
+    blurb: "Client-communication focus with picture description and extended speaking.",
+    stages: ["picture", "openResponse", "readAloud", "grammar", "listening"],
+    grammarCount: 6, speakSeconds: 55, prepSeconds: 30, listenReplays: 1,
+  },
+  {
+    id: "techmahindra", name: "Tech Mahindra", accent: "gold",
+    blurb: "Listening and repetition weighted, reflecting a support-communication emphasis.",
+    stages: ["listening", "repeat", "repeat", "grammar", "readAloud"],
+    grammarCount: 6, speakSeconds: 40, prepSeconds: 20, listenReplays: 2,
+  },
+];
+
 
 const MOCK_STAGES = [
   { id: "readAloud", label: "Read Aloud", icon: Volume2 },
@@ -2900,6 +3771,7 @@ function MockVoiceCapture({ mode, referenceText, minWords = 30, promptText, scen
 }
 
 function MockAssessment({ onFinish, setView }) {
+  const [company, setCompany] = useState(COMPANY_MODES[0]);
   const [started, setStarted] = useState(false);
   const [stageIdx, setStageIdx] = useState(0);
   const [scores, setScores] = useState({});
@@ -2914,14 +3786,14 @@ function MockAssessment({ onFinish, setView }) {
 
   const beginMock = () => {
     const allGrammarItems = Object.values(GRAMMAR_BANK).flat();
-    const grammarSet = shuffle(allGrammarItems).slice(0, 5).map(finalizeQuestion);
+    const grammarSet = shuffle(allGrammarItems).slice(0, company.grammarCount).map(finalizeQuestion);
     setContent({
       passage: pickRandomFrom(READ_ALOUD_PASSAGES),
       sentence: pickRandomFrom(REPEAT_SENTENCES),
       grammarSet,
-      listening: pickRandomFrom(LISTENING_ITEMS),
+      listening: pickRandomFrom(LISTENING_ALL),
       picture: pickRandomFrom(PICTURE_PROMPTS),
-      openQ: pickRandomFrom(OPEN_QUESTIONS),
+      openQ: pickRandomFrom(INTERVIEW_ALL),
     });
     setStarted(true); setStageIdx(0); setScores({});
     setGrammarIdx(0); setGrammarSelected(null); setGrammarCorrect(0);
@@ -2930,7 +3802,7 @@ function MockAssessment({ onFinish, setView }) {
 
   const goNext = () => {
     const ni = stageIdx + 1;
-    if (ni >= MOCK_STAGES.length) setDone(true); else setStageIdx(ni);
+    if (ni >= company.stages.length) setDone(true); else setStageIdx(ni);
   };
 
   const recordScore = (stageId, score) => {
@@ -2979,21 +3851,53 @@ function MockAssessment({ onFinish, setView }) {
         <div className="pc-page-header">
           <div>
             <h1 className="pc-display" style={{ fontSize: 24, color: "var(--text-primary)" }}>Mock Assessment</h1>
-            <p style={{ color: "var(--text-muted)", fontSize: 13.5, marginTop: 4 }}>A full Cognizant-style run combining every module into one timed session.</p>
+            <p style={{ color: "var(--text-muted)", fontSize: 13.5, marginTop: 4 }}>Choose a company format — each weights the sections and timings differently.</p>
           </div>
         </div>
+
         <div className="pc-card p-7">
-          <h3 style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)", marginBottom: 14 }}>What's included</h3>
-          <div className="flex flex-col gap-2" style={{ marginBottom: 20 }}>
-            {MOCK_STAGES.map((s) => (
-              <div key={s.id} className="pc-quickstart-row" style={{ cursor: "default" }}>
-                <span className="pc-icon-badge" data-accent="teal"><s.icon size={16} /></span>
-                <span style={{ fontSize: 14, color: "var(--text-primary)" }}>{s.label}</span>
-              </div>
+          <h3 style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)", marginBottom: 4 }}>Company format</h3>
+          <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 14 }}>Section mix, speaking time and grammar weight change with your selection.</p>
+          <div className="pc-company-grid">
+            {COMPANY_MODES.map((c) => (
+              <button
+                key={c.id}
+                className="pc-company-card"
+                data-active={company.id === c.id}
+                onClick={() => setCompany(c)}
+              >
+                <span className="pc-icon-badge" data-accent={c.accent}><Zap size={16} /></span>
+                <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)" }}>{c.name}</span>
+                <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{c.stages.length} sections</span>
+              </button>
             ))}
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 18 }}>Takes about 8–10 minutes. Each section is shorter than full practice mode to keep the run realistic — scores combine into one overall result saved to your history.</p>
-          <button className="pc-btn-primary" onClick={beginMock}><Zap size={16} /> Begin Mock Assessment</button>
+
+          <div className="pc-divider" />
+
+          <h3 style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)", marginBottom: 4 }}>{company.name} format</h3>
+          <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 14 }}>{company.blurb}</p>
+          <div className="flex flex-col gap-2" style={{ marginBottom: 18 }}>
+            {company.stages.map((sid, i) => {
+              const st = MOCK_STAGES.find((m) => m.id === sid) || MOCK_STAGES[0];
+              return (
+                <div key={`${sid}-${i}`} className="pc-quickstart-row" style={{ cursor: "default" }}>
+                  <span className="pc-icon-badge" data-accent={company.accent}><st.icon size={16} /></span>
+                  <span style={{ flex: 1, fontSize: 14, color: "var(--text-primary)", textAlign: "left" }}>{st.label}</span>
+                  <span className="pc-mono" style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
+                    {sid === "grammar" ? `${company.grammarCount} questions`
+                      : sid === "listening" ? `${company.listenReplays} play${company.listenReplays > 1 ? "s" : ""}`
+                      : `${company.speakSeconds}s`}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 18 }}>
+            Sections are shortened relative to full practice mode to keep the run to roughly 8–10 minutes.
+            Every section score combines into one overall result saved to your history.
+          </p>
+          <button className="pc-btn-primary" onClick={beginMock}><Zap size={16} /> Begin {company.name} Assessment</button>
         </div>
       </div>
     );
@@ -3009,15 +3913,18 @@ function MockAssessment({ onFinish, setView }) {
           <h2 className="pc-display" style={{ fontSize: 24, color: "var(--text-primary)" }}>Mock Assessment Complete</h2>
           <ScoreRing score={composite} size={160} label="Overall" />
           <div className="pc-vocab-grid" style={{ width: "100%", marginTop: 10 }}>
-            {MOCK_STAGES.map((s) => (
-              <div className="pc-card p-5" key={s.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className="pc-icon-badge" data-accent="gold"><s.icon size={16} /></span>
-                <div style={{ flex: 1, textAlign: "left" }}>
-                  <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{s.label}</div>
-                  <div className="pc-mono" style={{ fontSize: 18, fontWeight: 700, color: "var(--text-primary)" }}>{scores[s.id] ?? 0}%</div>
+            {[...new Set(company.stages)].map((sid) => {
+              const st = MOCK_STAGES.find((m) => m.id === sid) || MOCK_STAGES[0];
+              return (
+                <div className="pc-card p-5" key={sid} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span className="pc-icon-badge" data-accent="gold"><st.icon size={16} /></span>
+                  <div style={{ flex: 1, textAlign: "left" }}>
+                    <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{st.label}</div>
+                    <div className="pc-mono" style={{ fontSize: 18, fontWeight: 700, color: "var(--text-primary)" }}>{scores[sid] ?? 0}%</div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <div className="flex gap-3 flex-wrap justify-center" style={{ marginTop: 10 }}>
             <button className="pc-btn-secondary" onClick={beginMock}><RotateCcw size={15} /> Retake Mock</button>
@@ -3028,7 +3935,8 @@ function MockAssessment({ onFinish, setView }) {
     );
   }
 
-  const stage = MOCK_STAGES[stageIdx];
+  const stageId = company.stages[stageIdx];
+  const stage = MOCK_STAGES.find((m) => m.id === stageId) || MOCK_STAGES[0];
 
   return (
     <div className="pc-page">
@@ -3040,28 +3948,31 @@ function MockAssessment({ onFinish, setView }) {
       </div>
 
       <div className="pc-stepper">
-        {MOCK_STAGES.map((s, i) => (
-          <div key={s.id} className="pc-step" data-state={i < stageIdx ? "done" : i === stageIdx ? "active" : "pending"}>
-            <s.icon size={14} />
-          </div>
-        ))}
+        {company.stages.map((sid, i) => {
+          const st = MOCK_STAGES.find((m) => m.id === sid) || MOCK_STAGES[0];
+          return (
+            <div key={`${sid}-${i}`} className="pc-step" data-state={i < stageIdx ? "done" : i === stageIdx ? "active" : "pending"}>
+              <st.icon size={14} />
+            </div>
+          );
+        })}
       </div>
 
       <div className="pc-card p-7">
-        {stage.id === "readAloud" && (
-          <MockVoiceCapture key="ra" mode="match" referenceText={content.passage.text} promptText={content.passage.text} prepSeconds={3} onDone={(s) => recordScore("readAloud", s)} />
+        {stageId === "readAloud" && (
+          <MockVoiceCapture key={`ra${stageIdx}`} mode="match" referenceText={content.passage.text} promptText={content.passage.text} prepSeconds={3} capSeconds={company.speakSeconds} onDone={(s) => recordScore("readAloud", s)} />
         )}
-        {stage.id === "repeat" && (
-          <MockVoiceCapture key="rp" mode="match" referenceText={content.sentence.text} promptText={content.sentence.text} revealThenHide revealSeconds={3} onDone={(s) => recordScore("repeat", s)} />
+        {stageId === "repeat" && (
+          <MockVoiceCapture key={`rp${stageIdx}`} mode="match" referenceText={content.sentence.text} promptText={content.sentence.text} revealThenHide revealSeconds={3} onDone={(s) => recordScore("repeat", s)} />
         )}
-        {stage.id === "picture" && (
-          <MockVoiceCapture key="pic" mode="fluency" minWords={35} sceneRender={content.picture.render} prepSeconds={10} capSeconds={25} onDone={(s) => recordScore("picture", s)} />
+        {stageId === "picture" && (
+          <MockVoiceCapture key={`pic${stageIdx}`} mode="fluency" minWords={35} sceneRender={content.picture.render} prepSeconds={Math.round(company.prepSeconds / 2)} capSeconds={company.speakSeconds} onDone={(s) => recordScore("picture", s)} />
         )}
-        {stage.id === "openResponse" && (
-          <MockVoiceCapture key="or" mode="fluency" minWords={35} promptText={content.openQ.q} prepSeconds={5} capSeconds={40} onDone={(s) => recordScore("openResponse", s)} />
+        {stageId === "openResponse" && (
+          <MockVoiceCapture key={`or${stageIdx}`} mode="fluency" minWords={35} promptText={content.openQ.q} prepSeconds={5} capSeconds={company.speakSeconds} onDone={(s) => recordScore("openResponse", s)} />
         )}
 
-        {stage.id === "grammar" && (
+        {stageId === "grammar" && (
           <div>
             <Pill accent="teal">{`Question ${grammarIdx + 1} of ${content.grammarSet.length}`}</Pill>
             <p className="pc-passage-text" style={{ fontSize: 17, marginTop: 14 }}>{content.grammarSet[grammarIdx].prompt}</p>
@@ -3095,11 +4006,13 @@ function MockAssessment({ onFinish, setView }) {
           </div>
         )}
 
-        {stage.id === "listening" && (
+        {stageId === "listening" && (
           <div>
             <Pill accent="teal">{content.listening.difficulty}</Pill>
             <div style={{ marginTop: 14 }}>
-              <button className="pc-btn-primary" onClick={playListening}><Volume2 size={16} /> {listenPlayed === 0 ? "Play Audio" : "Play Again"}</button>
+              <button className="pc-btn-primary" onClick={playListening} disabled={listenPlayed >= company.listenReplays}>
+                <Volume2 size={16} /> {listenPlayed === 0 ? "Play Audio" : `Play Again (${company.listenReplays - listenPlayed} left)`}
+              </button>
             </div>
             <div className="pc-divider" />
             {!listenDone ? (
@@ -3665,6 +4578,16 @@ function PcGlobalStyles() {
       .pc-option-wrong { background: var(--accent-coral-soft); border-color: var(--accent-coral); color: var(--accent-coral); }
 
       .pc-textarea { width: 100%; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 13px; padding: 14px 16px; color: var(--text-primary); font-family: var(--font-body); font-size: 14px; line-height: 1.6; resize: vertical; }
+      .pc-diff-box { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 13px; padding: 13px 15px; line-height: 2.1; }
+      .pc-diff-word { display: inline-block; padding: 2px 6px; margin: 0 2px; border-radius: 6px; font-size: 13.5px; }
+      .pc-diff-word[data-status="match"] { color: var(--text-secondary); }
+      .pc-diff-word[data-status="missing"] { background: var(--accent-coral-soft); color: var(--accent-coral); text-decoration: line-through; }
+      .pc-diff-word[data-status="extra"] { background: var(--accent-teal-soft); color: var(--accent-teal); }
+      .pc-dot-legend { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+      .pc-dot-legend[data-kind="match"] { background: var(--text-muted); }
+      .pc-dot-legend[data-kind="missing"] { background: var(--accent-coral); }
+      .pc-dot-legend[data-kind="extra"] { background: var(--accent-teal); }
+      .gap-1\\.5 { gap: 6px; }
       .pc-live-transcript { margin-top: 14px; background: var(--bg-elevated); border: 1px dashed var(--border-strong); border-radius: 13px; padding: 13px 15px; font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); min-height: 52px; }
       .pc-textarea:focus { outline: none; border-color: var(--accent-gold); }
       .pc-scene-box { background: var(--bg-void); border: 1px solid var(--border-subtle); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
@@ -3676,6 +4599,10 @@ function PcGlobalStyles() {
       .pc-chip[data-accent="coral"] { background: var(--accent-coral-soft); color: var(--accent-coral); }
 
       .pc-stepper { display: flex; gap: 6px; margin-bottom: 16px; }
+      .pc-company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+      .pc-company-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); cursor: pointer; font-family: var(--font-body); text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+      .pc-company-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+      .pc-company-card[data-active="true"] { border-color: var(--accent-gold); background: var(--accent-gold-soft); }
       .pc-step { flex: 1; height: 6px; border-radius: 999px; background: var(--border-subtle); display: flex; align-items: center; justify-content: center; color: transparent; overflow: hidden; transition: background 0.3s ease; }
       .pc-step[data-state="active"] { background: var(--accent-gold); }
       .pc-step[data-state="done"] { background: var(--accent-teal); }
